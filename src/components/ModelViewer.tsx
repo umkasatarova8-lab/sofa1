@@ -21,6 +21,15 @@ interface ModelViewerProps {
 
 type Status = 'loading' | 'parsing' | 'ready' | 'error';
 
+const resolveAssetPath = (assetPath: string) => {
+  if (/^https?:\/\//i.test(assetPath)) return assetPath;
+  const base = import.meta.env.BASE_URL.endsWith('/')
+    ? import.meta.env.BASE_URL
+    : `${import.meta.env.BASE_URL}/`;
+  const cleanPath = assetPath.replace(/^\/+/, '');
+  return `${base}${cleanPath}`;
+};
+
 export default function ModelViewer({
   objPath,
   mtlPath,
@@ -149,15 +158,18 @@ export default function ModelViewer({
       }
     };
 
+    const resolvedMtlPath = resolveAssetPath(mtlPath);
+    const resolvedObjPath = resolveAssetPath(objPath);
+
     new MTLLoader().load(
-      mtlPath,
+      resolvedMtlPath,
       (materials) => {
         if (disposed) return;
         materials.preload();
         const objLoader = new OBJLoader();
         objLoader.setMaterials(materials);
         objLoader.load(
-          objPath,
+          resolvedObjPath,
           (object) => {
             if (disposed) return;
             object.traverse((child) => {
